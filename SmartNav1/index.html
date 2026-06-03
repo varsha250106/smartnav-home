@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<meta name="theme-color" content="#0F6E56"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="SmartNav"/>
+<link rel="manifest" href="manifest.json"/>
+<title>SmartNav – Indoor Navigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g: #1D9E75; --g-dark: #0F6E56; --g-xdark: #085041;
+  --g-light: #E1F5EE; --g-mid: #9FE1CB;
+  --blue: #185FA5; --blue-light: #E6F1FB;
+  --amber: #854F0B; --amber-light: #FAEEDA;
+  --red: #A32D2D; --red-light: #FCEBEB;
+  --bg: #F4F6F5; --surface: #fff;
+  --border: rgba(0,0,0,0.08); --border2: rgba(0,0,0,0.13);
+  --text: #141a17; --muted: #6b7a74; --hint: #a0ada8;
+  --r: 14px; --r-sm: 9px; --r-xs: 6px;
+  --safe-top: env(safe-area-inset-top,0px);
+  --safe-bottom: env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:'Outfit',sans-serif;color:var(--text);}
+.app{display:flex;flex-direction:column;height:100%;max-width:430px;margin:0 auto;background:var(--bg);position:relative;}
+.safe-top{height:var(--safe-top);background:var(--g-dark);}
+
+/* ROLE SELECT */
+#role-screen{position:absolute;inset:0;z-index:100;background:var(--g-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;animation:fadeIn .3s ease;}
+.role-logo{font-size:28px;font-weight:700;color:white;letter-spacing:-0.5px;margin-bottom:4px;}
+.role-logo span{opacity:0.55;font-weight:400;}
+.role-tagline{font-size:13px;color:rgba(255,255,255,0.55);margin-bottom:40px;text-align:center;}
+.role-card{width:100%;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:var(--r);padding:18px 20px;display:flex;align-items:center;gap:14px;cursor:pointer;margin-bottom:10px;transition:background .15s;}
+.role-card:active{background:rgba(255,255,255,0.2);}
+.role-icon{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.role-title{font-size:16px;font-weight:600;color:white;}
+.role-sub{font-size:12px;color:rgba(255,255,255,0.55);margin-top:2px;}
+
+/* HEADER */
+.header{background:var(--g-dark);color:white;padding:12px 16px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.header-left{display:flex;align-items:center;gap:10px;}
+.back-btn{width:32px;height:32px;background:rgba(255,255,255,0.15);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;}
+.header-title{font-size:17px;font-weight:600;}
+.header-badge{font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,0.18);color:white;letter-spacing:.3px;}
+
+/* SCROLL */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(76px + var(--safe-bottom));}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* BOTTOM NAV */
+.bnav{position:absolute;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;padding-bottom:var(--safe-bottom);box-shadow:0 -2px 16px rgba(0,0,0,0.07);}
+.bitem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 4px 7px;gap:3px;cursor:pointer;color:var(--hint);font-size:10px;font-weight:500;transition:color .15s;position:relative;}
+.bitem.active{color:var(--g);}
+.bitem.active::before{content:'';position:absolute;top:0;left:18%;right:18%;height:2.5px;background:var(--g);border-radius:0 0 3px 3px;}
+.bitem .bi{font-size:22px;line-height:1;}
+
+/* SCREENS */
+.screen{display:none;}
+.screen.active{display:block;animation:slideUp .2s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+/* CARDS */
+.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:16px;margin-bottom:12px;}
+.card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:14px;display:flex;align-items:center;gap:6px;}
+
+/* FORM */
+.field{margin-bottom:13px;}
+.field label{font-size:12px;color:var(--muted);font-weight:500;display:block;margin-bottom:5px;}
+select,input[type=text],input[type=tel]{width:100%;padding:11px 13px;border-radius:var(--r-sm);border:1.5px solid var(--border2);background:var(--bg);color:var(--text);font-size:14px;font-family:'Outfit',sans-serif;outline:none;transition:border-color .15s;-webkit-appearance:none;}
+select:focus,input:focus{border-color:var(--g);}
+.btn{width:100%;padding:13px;background:var(--g);color:white;border:none;border-radius:var(--r-sm);font-size:15px;font-weight:600;font-family:'Outfit',sans-serif;cursor:pointer;letter-spacing:.1px;transition:background .15s,transform .1s;}
+.btn:active{transform:scale(0.98);background:var(--g-dark);}
+.btn-outline{background:transparent;color:var(--g);border:1.5px solid var(--g);}
+.btn-outline:active{background:var(--g-light);}
+.btn-sm{padding:9px 16px;font-size:13px;width:auto;}
+
+/* CHIPS */
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;}
+.chip{padding:7px 14px;border-radius:20px;border:1.5px solid var(--border2);font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);background:var(--surface);transition:all .15s;}
+.chip.active{background:var(--g);color:white;border-color:var(--g);}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.bg{background:var(--g-light);color:var(--g-xdark);}
+.bb{background:var(--blue-light);color:var(--blue);}
+.ba{background:var(--amber-light);color:var(--amber);}
+.br{background:var(--red-light);color:var(--red);}
+
+/* SUCCESS */
+.banner{border-radius:var(--r-sm);padding:12px 14px;border-left:3px solid var(--g);margin-bottom:12px;display:none;}
+.banner.show{display:block;}
+.banner-green{background:var(--g-light);}
+.banner-title{font-size:13px;font-weight:600;color:var(--g-xdark);margin-bottom:3px;}
+.banner-body{font-size:13px;color:var(--g-dark);line-height:1.6;}
+
+/* SECTION DIVIDER */
+.section-label{font-size:11px;font-weight:700;color:var(--hint);text-transform:uppercase;letter-spacing:.7px;margin:16px 0 8px;padding:0 2px;}
+
+/* BUILDING LIST */
+.b-item{display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--surface);border-radius:var(--r-sm);border:1px solid var(--border);margin-bottom:8px;cursor:pointer;transition:border-color .15s;}
+.b-item:active{border-color:var(--g);background:var(--g-light);}
+.b-name{font-size:15px;font-weight:600;}
+.b-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+.b-arrow{font-size:20px;color:var(--hint);}
+
+/* QR CHECKPOINT CARD */
+.qr-item{display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg);border-radius:var(--r-sm);border:1px solid var(--border);margin-bottom:8px;}
+.qr-thumb{width:48px;height:48px;background:white;border-radius:8px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.qr-mini{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:1px;width:36px;height:36px;}
+.qr-mc{border-radius:.5px;}
+.qr-loc{font-size:13px;font-weight:600;color:var(--text);}
+.qr-loc-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* SCANNER */
+.scan-wrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 14px;}
+.scan-frame{width:210px;height:210px;border-radius:18px;background:#0d1a14;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+.scan-line{position:absolute;left:10%;width:80%;height:2px;background:var(--g);box-shadow:0 0 10px var(--g-mid);animation:scan 2s ease-in-out infinite;}
+@keyframes scan{0%,100%{top:14%;}50%{top:78%;}}
+.cm{position:absolute;width:22px;height:22px;border-color:white;border-style:solid;}
+.tl{top:10px;left:10px;border-width:3px 0 0 3px;border-radius:3px 0 0 0;}
+.tr{top:10px;right:10px;border-width:3px 3px 0 0;border-radius:0 3px 0 0;}
+.bl{bottom:10px;left:10px;border-width:0 0 3px 3px;border-radius:0 0 0 3px;}
+.br{bottom:10px;right:10px;border-width:0 3px 3px 0;border-radius:0 0 3px 0;}
+.scan-icon{font-size:44px;opacity:.08;}
+.scan-hint{font-size:13px;color:var(--muted);text-align:center;line-height:1.6;margin-bottom:14px;}
+.sim-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.sim-chip{padding:8px 14px;border-radius:20px;border:1.5px solid var(--border2);background:var(--surface);font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;}
+.sim-chip:active{background:var(--g-light);border-color:var(--g);color:var(--g-xdark);}
+
+/* SEARCH */
+.search-row{display:flex;gap:8px;margin-bottom:10px;}
+.search-row input{flex:1;}
+.search-row button{padding:11px 16px;background:var(--g);color:white;border:none;border-radius:var(--r-sm);font-size:14px;font-weight:600;font-family:'Outfit',sans-serif;cursor:pointer;}
+.q-chips{display:flex;gap:6px;flex-wrap:wrap;}
+.qc{padding:6px 12px;border-radius:16px;border:1.5px solid var(--border2);font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;background:var(--surface);font-family:'DM Mono',monospace;transition:all .12s;}
+.qc:active{background:var(--g-light);border-color:var(--g);color:var(--g-xdark);}
+
+/* ROUTE */
+.route-banner{background:var(--g-light);border-radius:var(--r-sm);padding:13px 15px;border-left:3.5px solid var(--g);margin-bottom:14px;}
+.route-flat{font-size:18px;font-weight:700;color:var(--g-xdark);}
+.route-sub{font-size:12px;color:var(--g-dark);margin-top:3px;}
+.step{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.step:last-child{border-bottom:none;}
+.step-dot{width:34px;height:34px;border-radius:50%;background:var(--g-light);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.step-main{font-size:14px;font-weight:500;color:var(--text);line-height:1.3;}
+.step-hint{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* MAP */
+.map-outer{border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden;}
+.map-hdr{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.map-row{display:flex;}
+.mc{flex:1;min-height:46px;border:.5px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:600;position:relative;gap:2px;}
+.mc.flat{background:var(--bg);color:var(--hint);}
+.mc.dest{background:var(--g-light);color:var(--g-xdark);}
+.mc.lift{background:var(--blue-light);color:var(--blue);}
+.mc.stairs{background:var(--amber-light);color:var(--amber);}
+.mc.corridor{background:white;color:var(--hint);font-size:14px;}
+.dest-pin{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--g);}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.ldot{width:11px;height:11px;border-radius:3px;}
+
+/* DIRECTORY */
+.dir-item{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:var(--surface);border-radius:var(--r-sm);border:1px solid var(--border);margin-bottom:8px;cursor:pointer;transition:background .1s;}
+.dir-item:active{background:var(--g-light);}
+.dir-flat{font-size:15px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text);}
+.dir-name{font-size:12px;color:var(--muted);margin-top:2px;}
+.avail-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.avail-dot.on{background:#1D9E75;}
+.avail-dot.off{background:#d1d5d2;}
+
+/* EMPTY */
+.empty{text-align:center;padding:36px 20px;color:var(--muted);}
+.ei{font-size:38px;display:block;margin-bottom:10px;opacity:.3;}
+.et{font-size:13px;line-height:1.7;}
+
+/* RESIDENT DETAIL */
+.res-card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:12px;}
+.res-avatar{width:52px;height:52px;border-radius:16px;background:var(--g-light);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--g-dark);margin-bottom:14px;}
+.res-name{font-size:20px;font-weight:700;color:var(--text);}
+.res-flat{font-size:13px;color:var(--muted);margin-top:3px;font-family:'DM Mono',monospace;}
+.res-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.res-row:last-child{border-bottom:none;}
+.res-label{font-size:12px;color:var(--muted);}
+.res-val{font-size:13px;font-weight:500;color:var(--text);}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;}
+.toggle{width:42px;height:24px;border-radius:12px;background:var(--hint);position:relative;cursor:pointer;transition:background .2s;}
+.toggle.on{background:var(--g);}
+.toggle-knob{width:18px;height:18px;border-radius:50%;background:white;position:absolute;top:3px;left:3px;transition:left .2s;}
+.toggle.on .toggle-knob{left:21px;}
+
+/* ADMIN BUILDING DETAIL */
+.floor-row-admin{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border);}
+.floor-row-admin:last-child{border-bottom:none;}
+.floor-num{font-size:13px;font-weight:600;color:var(--text);}
+.floor-meta{font-size:12px;color:var(--muted);}
+.tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;margin:2px;}
+
+/* STATUS BAR INFO */
+.status-info{background:var(--g-dark);color:rgba(255,255,255,0.6);font-size:11px;text-align:center;padding:3px 0;}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="safe-top"></div>
+
+<!-- ROLE SELECTION -->
+<div id="role-screen">
+  <div style="font-size:42px;margin-bottom:12px;">📍</div>
+  <div class="role-logo">SmartNav <span>Home</span></div>
+  <div class="role-tagline">QR-based indoor navigation<br>Apartments · Hostels · Hospitals · Offices</div>
+  <div class="role-card" onclick="enterRole('admin')">
+    <div class="role-icon">🏛</div>
+    <div><div class="role-title">Building Admin</div><div class="role-sub">Set up building, floors, flats & QR checkpoints</div></div>
+  </div>
+  <div class="role-card" onclick="enterRole('resident')">
+    <div class="role-icon">🏠</div>
+    <div><div class="role-title">Resident</div><div class="role-sub">Register your flat, manage your profile</div></div>
+  </div>
+  <div class="role-card" onclick="enterRole('visitor')">
+    <div class="role-icon">🧭</div>
+    <div><div class="role-title">Visitor / Delivery</div><div class="role-sub">Scan QR at entrance & navigate to any flat</div></div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header" id="app-header" style="display:none;">
+  <div class="header-left">
+    <div class="back-btn" onclick="goHome()">⬅</div>
+    <div class="header-title" id="header-title">SmartNav</div>
+  </div>
+  <div class="header-badge" id="header-badge">ADMIN</div>
+</div>
+
+<!-- SCROLL AREA -->
+<div class="scroll" id="main-scroll" style="display:none;">
+
+  <!-- ══════════════ ADMIN ══════════════ -->
+  <div class="screen" id="screen-admin-setup">
+    <div class="card">
+      <div class="card-title">🏛 Register building</div>
+      <div class="field"><label>Building Name</label><input type="text" id="bld-name" placeholder="e.g. Green Valley Apartments" value="Green Valley Apartments"/></div>
+      <div class="field"><label>Building Type</label>
+        <select id="bld-type"><option>Apartment Complex</option><option>Hostel</option><option>Hospital</option><option>Office Complex</option><option>College Hostel</option></select>
+      </div>
+      <div class="field"><label>Number of Blocks</label>
+        <select id="bld-blocks"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+      </div>
+      <div class="field"><label>Floors per Block</label>
+        <select id="bld-floors"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+      </div>
+      <div class="field"><label>Flats per Floor</label>
+        <select id="bld-fpf"><option>2</option><option>3</option><option selected>4</option><option>6</option></select>
+      </div>
+      <button class="btn" onclick="setupBuilding()">✓ Create Building & Generate QR Checkpoints</button>
+    </div>
+    <div class="banner banner-green" id="setup-banner">
+      <div class="banner-title">✅ Building created!</div>
+      <div class="banner-body" id="setup-banner-body"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-admin-qr">
+    <div class="card">
+      <div class="card-title">🔲 QR checkpoints generated</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6;">These QR codes are placed at key locations inside the building. Visitors scan them to get directions.</div>
+      <div id="qr-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Flat inventory</div>
+      <div id="flat-inventory"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ RESIDENT ══════════════ -->
+  <div class="screen" id="screen-res-register">
+    <div class="card">
+      <div class="card-title">🏠 Register your flat</div>
+      <div class="field"><label>Select Building</label>
+        <select id="res-building"><option>Green Valley Apartments</option><option>Sunrise Heights</option></select>
+      </div>
+      <div class="field"><label>Block</label>
+        <select id="res-block"><option>Block A</option><option>Block B</option><option>Block C</option><option>Block D</option></select>
+      </div>
+      <div class="field"><label>Flat Number</label>
+        <input type="text" id="res-flat" placeholder="e.g. A-103" value="A-103"/>
+      </div>
+      <div class="field"><label>Your Name</label>
+        <input type="text" id="res-name" placeholder="Full name" value="Rahul Sharma"/>
+      </div>
+      <div class="field"><label>Contact Number</label>
+        <input type="tel" id="res-phone" placeholder="Phone number" value="9876543210"/>
+      </div>
+      <button class="btn" onclick="registerResident()">✓ Register Flat</button>
+    </div>
+    <div class="banner banner-green" id="res-banner">
+      <div class="banner-title">✅ Registered!</div>
+      <div class="banner-body" id="res-banner-body"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-res-profile">
+    <div class="res-card">
+      <div class="res-avatar" id="res-avatar">RS</div>
+      <div class="res-name" id="pf-name">Rahul Sharma</div>
+      <div class="res-flat" id="pf-flat">Flat A-103 · Block A · 1st Floor</div>
+      <div style="margin-top:16px;">
+        <div class="res-row"><span class="res-label">📞 Phone</span><span class="res-val" id="pf-phone">9876543210</span></div>
+        <div class="res-row"><span class="res-label">🏢 Building</span><span class="res-val" id="pf-building">Green Valley Apartments</span></div>
+        <div class="res-row"><span class="res-label">🛗 Nearest Lift</span><span class="res-val" id="pf-lift">Lift A</span></div>
+        <div class="toggle-row">
+          <span class="res-label" style="font-size:13px;font-weight:500;color:var(--text);">Available to visitors</span>
+          <div class="toggle on" id="avail-toggle" onclick="toggleAvail()"><div class="toggle-knob"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📨 Share visitor invite</div>
+      <div style="background:var(--bg);border-radius:var(--r-sm);padding:14px;font-size:13px;color:var(--muted);line-height:1.8;border:1px solid var(--border);">
+        Hi! Visit me at:<br>
+        <strong style="color:var(--text);font-size:15px;" id="inv-flat">Flat A-103</strong><br>
+        Green Valley Apartments<br>
+        Scan the entrance QR → search <strong id="inv-name">Rahul Sharma</strong>
+      </div>
+      <button class="btn btn-outline" style="margin-top:10px;" onclick="copyInvite()">📋 Copy invite message</button>
+      <div class="banner banner-green" id="copy-banner" style="margin-top:8px;">
+        <div class="banner-body">Copied to clipboard!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ VISITOR ══════════════ -->
+  <div class="screen" id="screen-vis-scan">
+    <div class="card">
+      <div class="card-title">📷 Scan building QR</div>
+      <div class="scan-wrap">
+        <div class="scan-frame" id="scan-frame">
+          <div class="cm tl"></div><div class="cm tr"></div>
+          <div class="cm bl"></div><div class="cm br"></div>
+          <div class="scan-line"></div>
+          <div class="scan-icon">⬛</div>
+        </div>
+        <div class="scan-hint">Scan the QR code at the building entrance,<br>lift lobby, or corridor checkpoint</div>
+        <div class="sim-row">
+          <div class="sim-chip" onclick="simulateScan('entrance','Main Entrance')">🚪 Main Entrance</div>
+          <div class="sim-chip" onclick="simulateScan('lift-a','Lift A Lobby')">🛗 Lift A</div>
+          <div class="sim-chip" onclick="simulateScan('corridor-1','Block A Corridor')">🔀 Corridor</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="scan-result" style="display:none;">
+      <div class="card-title" style="color:var(--g);">✅ Location detected</div>
+      <div id="scan-info" style="font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:12px;"></div>
+      <button class="btn" onclick="goVisNav()">Find a flat →</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-vis-nav">
+    <div class="card">
+      <div class="card-title">🗺 Find a flat</div>
+      <div class="search-row">
+        <input type="text" id="nav-input" placeholder="Flat number or resident name"/>
+        <button onclick="doSearch()">Go</button>
+      </div>
+      <div class="q-chips">
+        <div class="qc" onclick="qs('A-103')">A-103</div>
+        <div class="qc" onclick="qs('B-205')">B-205</div>
+        <div class="qc" onclick="qs('A-201')">A-201</div>
+        <div class="qc" onclick="qs('B-102')">B-102</div>
+      </div>
+    </div>
+    <div id="nav-result" style="display:none;">
+      <div class="card">
+        <div class="route-banner">
+          <div class="route-flat" id="nav-flat-title"></div>
+          <div class="route-sub" id="nav-flat-sub"></div>
+        </div>
+        <div class="card-title">📋 Turn-by-turn directions</div>
+        <div id="nav-steps"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🗺 Floor map</div>
+        <div class="map-outer">
+          <div class="map-hdr"><span id="map-label">Floor</span><span class="badge bg" id="map-badge">Destination</span></div>
+          <div id="map-grid"></div>
+        </div>
+        <div class="legend">
+          <div class="leg"><div class="ldot" style="background:var(--blue-light);border:1px solid #b5d4f4;"></div>Lift</div>
+          <div class="leg"><div class="ldot" style="background:var(--amber-light);border:1px solid #fac775;"></div>Stairs</div>
+          <div class="leg"><div class="ldot" style="background:var(--g-light);border:1px solid #9fe1cb;"></div>Destination</div>
+          <div class="leg"><div class="ldot" style="background:var(--bg);border:1px solid var(--border2);"></div>Flat</div>
+        </div>
+      </div>
+    </div>
+    <div id="nav-empty" class="empty">
+      <span class="ei">🔍</span>
+      <div class="et">Enter a flat number or resident name<br>to get directions</div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-vis-dir">
+    <div class="card">
+      <div class="card-title">📋 Resident directory</div>
+      <div class="search-row">
+        <input type="text" id="dir-input" placeholder="Search name or flat…" oninput="filterDir()"/>
+      </div>
+    </div>
+    <div id="dir-list"></div>
+  </div>
+
+</div><!-- /scroll -->
+
+<!-- BOTTOM NAVS (hidden until role selected) -->
+<div class="bnav" id="bnav-admin" style="display:none;">
+  <div class="bitem active" onclick="adminTab('setup',this)"><div class="bi">🏛</div><span>Setup</span></div>
+  <div class="bitem" onclick="adminTab('qr',this)"><div class="bi">🔲</div><span>QR Codes</span></div>
+</div>
+<div class="bnav" id="bnav-resident" style="display:none;">
+  <div class="bitem active" onclick="resTab('register',this)"><div class="bi">📝</div><span>Register</span></div>
+  <div class="bitem" onclick="resTab('profile',this)"><div class="bi">👤</div><span>My Profile</span></div>
+</div>
+<div class="bnav" id="bnav-visitor" style="display:none;">
+  <div class="bitem active" onclick="visTab('scan',this)"><div class="bi">📷</div><span>Scan QR</span></div>
+  <div class="bitem" onclick="visTab('nav',this)"><div class="bi">🗺</div><span>Navigate</span></div>
+  <div class="bitem" onclick="visTab('dir',this)"><div class="bi">📋</div><span>Directory</span></div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+const floorNames=['Ground','1st','2nd','3rd','4th','5th'];
+let currentRole='';
+let isAvail=true;
+
+const residents=[
+  {id:'A-101',block:'A',floor:1,lift:'Lift A',name:'Priya Sharma',phone:'9876500001',avail:true},
+  {id:'A-102',block:'A',floor:1,lift:'Lift A',name:'Deepa Nair',phone:'9876500002',avail:true},
+  {id:'A-103',block:'A',floor:1,lift:'Lift A',name:'Rahul Sharma',phone:'9876543210',avail:true},
+  {id:'A-104',block:'A',floor:1,lift:'Lift A',name:'Meena Pillai',phone:'9876500004',avail:false},
+  {id:'A-201',block:'A',floor:2,lift:'Lift A',name:'Vijay Thomas',phone:'9876500005',avail:true},
+  {id:'A-202',block:'A',floor:2,lift:'Lift A',name:'Anjali Menon',phone:'9876500006',avail:true},
+  {id:'A-203',block:'A',floor:2,lift:'Lift A',name:'Suresh Kumar',phone:'9876500007',avail:false},
+  {id:'A-204',block:'A',floor:2,lift:'Lift A',name:'Kavitha Rajan',phone:'9876500008',avail:true},
+  {id:'B-101',block:'B',floor:1,lift:'Lift B',name:'Mohammed Ali',phone:'9876500009',avail:true},
+  {id:'B-102',block:'B',floor:1,lift:'Lift B',name:'Sunita Bose',phone:'9876500010',avail:true},
+  {id:'B-103',block:'B',floor:1,lift:'Lift B',name:'Ravi Varma',phone:'9876500011',avail:false},
+  {id:'B-104',block:'B',floor:1,lift:'Lift B',name:'Latha Krishnan',phone:'9876500012',avail:true},
+  {id:'B-205',block:'B',floor:2,lift:'Lift B',name:'Sanjay Iyer',phone:'9876500013',avail:true},
+  {id:'B-206',block:'B',floor:2,lift:'Lift B',name:'Rekha Devi',phone:'9876500014',avail:true},
+];
+
+function enterRole(role){
+  currentRole=role;
+  document.getElementById('role-screen').style.display='none';
+  document.getElementById('app-header').style.display='flex';
+  document.getElementById('main-scroll').style.display='block';
+  const titles={admin:'Admin Panel',resident:'My Flat',visitor:'Find a Flat'};
+  const badges={admin:'ADMIN',resident:'RESIDENT',visitor:'VISITOR'};
+  document.getElementById('header-title').textContent=titles[role];
+  document.getElementById('header-badge').textContent=badges[role];
+  if(role==='admin'){
+    document.getElementById('bnav-admin').style.display='flex';
+    showOnly('screen-admin-setup');
+  } else if(role==='resident'){
+    document.getElementById('bnav-resident').style.display='flex';
+    showOnly('screen-res-register');
+  } else {
+    document.getElementById('bnav-visitor').style.display='flex';
+    showOnly('screen-vis-scan');
+    renderDir();
+  }
+}
+
+function goHome(){
+  document.getElementById('role-screen').style.display='flex';
+  document.getElementById('app-header').style.display='none';
+  document.getElementById('main-scroll').style.display='none';
+  ['bnav-admin','bnav-resident','bnav-visitor'].forEach(id=>document.getElementById(id).style.display='none');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+}
+
+function showOnly(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function adminTab(tab,el){
+  document.querySelectorAll('#bnav-admin .bitem').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  showOnly(tab==='setup'?'screen-admin-setup':'screen-admin-qr');
+}
+function resTab(tab,el){
+  document.querySelectorAll('#bnav-resident .bitem').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  showOnly(tab==='register'?'screen-res-register':'screen-res-profile');
+}
+function visTab(tab,el){
+  document.querySelectorAll('#bnav-visitor .bitem').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  showOnly(tab==='scan'?'screen-vis-scan':tab==='nav'?'screen-vis-nav':'screen-vis-dir');
+}
+
+// ADMIN
+function setupBuilding(){
+  const name=document.getElementById('bld-name').value;
+  const type=document.getElementById('bld-type').value;
+  const blocks=parseInt(document.getElementById('bld-blocks').value);
+  const floors=parseInt(document.getElementById('bld-floors').value);
+  const fpf=parseInt(document.getElementById('bld-fpf').value);
+  const total=blocks*floors*fpf;
+  const b=document.getElementById('setup-banner');
+  document.getElementById('setup-banner-body').innerHTML=
+    `<strong>${name}</strong> (${type})<br>${blocks} blocks · ${floors} floors · ${total} flats total<br>QR checkpoints generated automatically ✓`;
+  b.classList.add('show');
+  renderAdminQR(name,blocks,floors,fpf);
+  b.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderAdminQR(name,blocks,floors,fpf){
+  const blockNames=['A','B','C','D'].slice(0,blocks);
+  const locations=[
+    {icon:'🚪',loc:'Main Entrance',sub:name+' · Entry point for all visitors'},
+    ...blockNames.map(b=>({icon:'🛗',loc:'Lift '+b+' Lobby',sub:'Block '+b+' · Ground floor lift entrance'})),
+    ...blockNames.map(b=>({icon:'🔀',loc:'Block '+b+' Corridor',sub:'Block '+b+' · Main floor corridor'})),
+    {icon:'🚒',loc:'Emergency Exit',sub:'East wing · Staircase exit'},
+  ];
+  document.getElementById('qr-list').innerHTML=locations.map(l=>
+    `<div class="qr-item">
+      <div class="qr-thumb">${miniQR()}</div>
+      <div><div class="qr-loc">${l.icon} ${l.loc}</div><div class="qr-loc-sub">${l.sub}</div></div>
+    </div>`
+  ).join('');
+
+  // flat inventory
+  const allFlats=[];
+  blockNames.forEach(b=>{
+    for(let f=1;f<=floors;f++){
+      for(let u=1;u<=fpf;u++){
+        allFlats.push({id:`${b}-${f}0${u}`,block:b,floor:f});
+      }
+    }
+  });
+  document.getElementById('flat-inventory').innerHTML=
+    `<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${allFlats.length} flats created · Residents can register their details</div>`+
+    blockNames.map(b=>
+      `<div class="section-label">Block ${b}</div>`+
+      allFlats.filter(f=>f.block===b).map(f=>
+        `<div style="display:inline-block;margin:3px;"><span class="tag" style="background:var(--bg);border:1px solid var(--border2);color:var(--muted);font-size:12px;">${f.id}</span></div>`
+      ).join('')
+    ).join('')
+}
+
+function miniQR(){
+  const p=[1,1,1,0,1,1,0,0,1,1,0,0,0,0,1,0,0,1,0,1,1,0,1,0,1];
+  return `<div class="qr-mini">${p.map(v=>`<div class="qr-mc" style="background:${v?'#0F6E56':'white'}"></div>`).join('')}</div>`;
+}
+
+// RESIDENT
+function registerResident(){
+  const flat=document.getElementById('res-flat').value||'A-103';
+  const name=document.getElementById('res-name').value||'Resident';
+  const phone=document.getElementById('res-phone').value||'XXXXXXXXXX';
+  const block=document.getElementById('res-block').value;
+  const building=document.getElementById('res-building').value;
+  const banner=document.getElementById('res-banner');
+  document.getElementById('res-banner-body').innerHTML=
+    `<strong>${name}</strong> registered at Flat ${flat}<br>${block} · ${building}`;
+  banner.classList.add('show');
+  // update profile
+  const initials=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('res-avatar').textContent=initials;
+  document.getElementById('pf-name').textContent=name;
+  document.getElementById('pf-flat').textContent=`Flat ${flat} · ${block} · 1st Floor`;
+  document.getElementById('pf-phone').textContent=phone;
+  document.getElementById('pf-building').textContent=building;
+  document.getElementById('inv-flat').textContent=`Flat ${flat}`;
+  document.getElementById('inv-name').textContent=name;
+  banner.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function toggleAvail(){
+  isAvail=!isAvail;
+  const t=document.getElementById('avail-toggle');
+  t.classList.toggle('on',isAvail);
+}
+
+function copyInvite(){
+  const flat=document.getElementById('inv-flat').textContent;
+  const name=document.getElementById('inv-name').textContent;
+  const msg=`Hi! Visit me at: ${flat}, Green Valley Apartments. Scan entrance QR on SmartNav → search "${name}"`;
+  if(navigator.clipboard){navigator.clipboard.writeText(msg).catch(()=>{});}
+  const b=document.getElementById('copy-banner');
+  b.classList.add('show');
+  setTimeout(()=>b.classList.remove('show'),2000);
+}
+
+// VISITOR
+function simulateScan(type,label){
+  const f=document.getElementById('scan-frame');
+  f.style.background='#0a1f14';
+  setTimeout(()=>{
+    f.style.background='#0d1a14';
+    document.getElementById('scan-result').style.display='block';
+    document.getElementById('scan-info').innerHTML=
+      `<strong>${label}</strong> detected<br>Green Valley Apartments<br>You are now inside the building. Search for your destination flat.`;
+  },700);
+}
+
+function goVisNav(){
+  visTab('nav',document.querySelectorAll('#bnav-visitor .bitem')[1]);
+}
+
+function qs(id){document.getElementById('nav-input').value=id;doSearch();}
+
+function doSearch(){
+  const q=document.getElementById('nav-input').value.trim().toLowerCase();
+  const flat=residents.find(r=>r.id.toLowerCase()===q||r.name.toLowerCase().includes(q));
+  document.getElementById('nav-empty').style.display=flat?'none':'block';
+  document.getElementById('nav-result').style.display=flat?'block':'none';
+  if(!flat){document.getElementById('nav-empty').querySelector('.et').innerHTML='Not found.<br>Try: A-103, B-205, A-201, B-102\nor search by name';return;}
+  document.getElementById('nav-flat-title').textContent='📍 Flat '+flat.id+' · '+flat.name;
+  document.getElementById('nav-flat-sub').textContent='Block '+flat.block+' · '+floorNames[flat.floor]+' Floor · '+flat.lift;
+  document.getElementById('map-label').textContent=floorNames[flat.floor]+' Floor · Block '+flat.block;
+  document.getElementById('map-badge').textContent='Flat '+flat.id;
+  const dir=parseInt(flat.id.slice(-1))%2===0?'right':'left';
+  const door=parseInt(flat.id.slice(-1))<=2?'2nd':'4th';
+  const steps=[
+    {e:'🚪',t:'Enter through main gate',s:'Scan QR at main entrance confirmed'},
+    {e:'🛗',t:'Take '+flat.lift,s:'Ground floor · Block '+flat.block+' lobby'},
+    {e:'⬆',t:'Go to '+floorNames[flat.floor]+' floor',s:'Press button '+flat.floor+' inside the lift'},
+    {e:'↩',t:'Exit lift, turn '+dir,s:floorNames[flat.floor]+' floor corridor · Block '+flat.block},
+    {e:'📍',t:'Flat '+flat.id+' — '+door+' door on the '+dir,s:'Destination reached · '+flat.name},
+  ];
+  document.getElementById('nav-steps').innerHTML=steps.map(s=>
+    `<div class="step"><div class="step-dot">${s.e}</div><div><div class="step-main">${s.t}</div><div class="step-hint">${s.s}</div></div></div>`
+  ).join('');
+  renderMap(flat);
+  document.getElementById('nav-result').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderMap(dest){
+  const grid=document.getElementById('map-grid');
+  const f=dest.floor;const b=dest.block;
+  const makeId=(n)=>`${b}-${f}0${n}`;
+  const rows=[
+    [{t:'lift',l:'🛗\nLift '+b},{t:'corridor',l:'←'},{t:dest.id===makeId(1)?'dest':'flat',l:makeId(1)},{t:dest.id===makeId(2)?'dest':'flat',l:makeId(2)}],
+    [{t:'stairs',l:'🪜\nStairs'},{t:'corridor',l:'↕'},{t:dest.id===makeId(3)?'dest':'flat',l:makeId(3)},{t:dest.id===makeId(4)?'dest':'flat',l:makeId(4)}],
+  ];
+  // force destination cell
+  rows.forEach(row=>row.forEach(cell=>{if(cell.l===dest.id)cell.t='dest';}));
+  grid.innerHTML=rows.map(row=>
+    `<div class="map-row">${row.map(c=>`<div class="mc ${c.t==='dest'?'dest':c.t==='lift'?'lift':c.t==='stairs'?'stairs':c.t==='corridor'?'corridor':'flat'}">${c.t==='dest'?'<div class="dest-pin"></div>':''}${c.l.replace('\n','<br>')}</div>`).join('')}</div>`
+  ).join('');
+}
+
+function filterDir(){
+  const q=(document.getElementById('dir-input').value||'').toLowerCase();
+  const filtered=residents.filter(r=>r.id.toLowerCase().includes(q)||r.name.toLowerCase().includes(q));
+  const list=document.getElementById('dir-list');
+  list.innerHTML=filtered.length?filtered.map(r=>
+    `<div class="dir-item" onclick="navFromDir('${r.id}')">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="dir-flat">${r.id}</div>
+          <div class="avail-dot ${r.avail?'on':'off'}"></div>
+        </div>
+        <div class="dir-name">${r.name} · Block ${r.block} · ${floorNames[r.floor]} Floor</div>
+      </div>
+      <div style="font-size:20px;color:var(--hint);">›</div>
+    </div>`
+  ).join(''):`<div class="empty"><span class="ei">👥</span><div class="et">No residents found</div></div>`;
+}
+
+function renderDir(){filterDir();}
+
+function navFromDir(id){
+  visTab('nav',document.querySelectorAll('#bnav-visitor .bitem')[1]);
+  document.getElementById('nav-input').value=id;
+  doSearch();
+}
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
+</body>
+</html>
